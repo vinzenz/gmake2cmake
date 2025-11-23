@@ -25,6 +25,7 @@ from gmake2cmake.ir import builder as ir_builder
 from gmake2cmake.ir.unknowns import UnknownConstruct, UnknownConstructFactory
 from gmake2cmake.ir.unknowns import to_dict as unknown_to_dict
 from gmake2cmake.logging_config import log_timed_block, setup_logging
+from gmake2cmake.ml import ModelManager
 from gmake2cmake.make import discovery, evaluator
 from gmake2cmake.make import parser as make_parser
 from gmake2cmake.markdown_reporter import MarkdownReporter
@@ -75,6 +76,8 @@ class CLIArgs:
     profile: bool = False
     validate_config: bool = False
     use_make_introspection: bool = False
+    enable_ml: bool = False
+    model_path: Optional[str] = None
 
 
 @dataclass
@@ -99,6 +102,7 @@ class RunContext:
     now: Callable[[], datetime]
     unknown_constructs: list[UnknownConstruct] = field(default_factory=list)
     unknown_factory: UnknownConstructFactory = field(default_factory=UnknownConstructFactory)
+    model_manager: ModelManager = field(default_factory=ModelManager)
     correlation_id: str = ""
     introspection_dump: Optional[str] = None
     introspection_summary: Optional["IntrospectionSummary"] = None
@@ -257,6 +261,16 @@ Examples:
         action="store_true",
         help="Opt-in to GNU make introspection (runs 'make -pn' in source_dir)",
     )
+    parser.add_argument(
+        "--enable-ml",
+        action="store_true",
+        help="Enable Machine Learning features (requires gmake2cmake[ml])",
+    )
+    parser.add_argument(
+        "--model-path",
+        dest="model_path",
+        help="Path to the ML model directory/file",
+    )
     parsed = parser.parse_args(argv)
     if not str(parsed.source_dir):
         raise ValueError("source_dir cannot be empty")
@@ -282,6 +296,8 @@ Examples:
         profile=bool(parsed.profile),
         validate_config=bool(parsed.validate_config),
         use_make_introspection=bool(parsed.use_make_introspection),
+        enable_ml=bool(parsed.enable_ml),
+        model_path=parsed.model_path,
     )
 
 
@@ -355,6 +371,16 @@ def run(
     if args.profile:
         enable_profiling()
     config = config_module.load_and_merge(args, diagnostics, fs)
+
+    model_manager = ModelManager()
+    if args.enable_ml or args.model_path:
+        if args.model_path:
+            model_manager.load(args.model_path)
+        elif args.enable_ml:
+            add(diagnostics, "WARN", "ML_NO_MODEL", "ML enabled but no model path provided. Use --model-path.")
+
+    unknown_factory = UnknownConstructFactory(model_manager=model_manager)
+
     ctx = RunContext(
         args=args,
         config=config,
@@ -362,6 +388,8 @@ def run(
         filesystem=fs,
         now=now,
         correlation_id=correlation_id,
+        model_manager=model_manager,
+        unknown_factory=unknown_factory,
     )
 
     if args.validate_config:
@@ -508,6 +536,7 @@ def _emit_targets(path: str, ir_result, ctx: RunContext) -> None:
             fs=ctx.filesystem,
             diagnostics=ctx.diagnostics,
             unknown_factory=ctx.unknown_factory,
+            model_manager=ctx.model_manager,
         )
     if emit_result.unknown_constructs:
         ctx.unknown_constructs.extend(emit_result.unknown_constructs)

@@ -94,6 +94,7 @@ def emit(
     fs: FileSystemAdapter,
     diagnostics: DiagnosticCollector,
     unknown_factory: Optional[UnknownConstructFactory] = None,
+    model_manager: Optional[object] = None,
 ) -> EmitResult:
     unknown_factory = unknown_factory or UnknownConstructFactory()
     layout = plan_file_layout(project, output_dir)
@@ -122,7 +123,7 @@ def emit(
         diagnostics=diagnostics,
         unknown_factory=unknown_factory,
     )
-    _record_root_file(output_dir, fs, diagnostics, generated, root_result, options.dry_run)
+    _record_root_file(output_dir, fs, diagnostics, generated, root_result, options.dry_run, model_manager)
     unknown_constructs.extend(root_result.unknown_constructs)
     dir_results, nested_unknowns = _emit_directory_targets(
         layout,
@@ -133,6 +134,7 @@ def emit(
         diagnostics,
         unknown_factory,
         fs,
+        model_manager,
     )
     generated.extend(dir_results)
     unknown_constructs.extend(nested_unknowns)
@@ -211,8 +213,19 @@ def _record_root_file(
     generated: List[GeneratedFile],
     root_result: RenderResult,
     dry_run: bool,
+    model_manager: Optional[object] = None,
 ) -> None:
     root_content = root_result.rendered
+
+    # ML Optimization
+    if model_manager and hasattr(model_manager, "optimize_cmake"):
+        try:
+            optimized = model_manager.optimize_cmake(root_content)
+            if optimized:
+                root_content = optimized
+        except Exception:
+            pass
+
     root_path = output_dir / "CMakeLists.txt"
     generated.append(GeneratedFile(path=root_path.as_posix(), content=root_content))
     if dry_run:
@@ -233,6 +246,7 @@ def _emit_directory_targets(
     diagnostics: DiagnosticCollector,
     unknown_factory: UnknownConstructFactory,
     fs: FileSystemAdapter,
+    model_manager: Optional[object] = None,
 ) -> Tuple[List[GeneratedFile], List[UnknownConstruct]]:
     generated: List[GeneratedFile] = []
     unknowns: List[UnknownConstruct] = []
@@ -255,6 +269,16 @@ def _emit_directory_targets(
             rendered_targets.append(result.rendered)
             unknowns.extend(result.unknown_constructs)
         content = "\n".join(rendered_targets)
+
+        # ML Optimization
+        if model_manager and hasattr(model_manager, "optimize_cmake"):
+            try:
+                optimized = model_manager.optimize_cmake(content)
+                if optimized:
+                    content = optimized
+            except Exception:
+                pass
+
         generated.append(GeneratedFile(path=path.as_posix(), content=content))
         if not options.dry_run:
             try:

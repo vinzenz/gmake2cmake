@@ -40,6 +40,7 @@ class UnknownConstruct:
     impact: Dict[str, str] = field(default_factory=dict)
     cmake_status: str = "not_generated"
     suggested_action: str = "manual_review"
+    ml_prediction: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not self.id or not self.id.strip():
@@ -55,8 +56,9 @@ class UnknownConstruct:
 
 
 class UnknownConstructFactory:
-    def __init__(self) -> None:
+    def __init__(self, model_manager: Optional[object] = None) -> None:
         self._counter = 1
+        self.model_manager = model_manager
 
     def create(
         self,
@@ -72,6 +74,15 @@ class UnknownConstructFactory:
         cmake_status: str = "not_generated",
         suggested_action: str = "manual_review",
     ) -> UnknownConstruct:
+        ml_prediction = None
+        if self.model_manager and hasattr(self.model_manager, "predict_construct"):
+            try:
+                # Use raw_snippet for prediction
+                ml_prediction = self.model_manager.predict_construct(raw_snippet)
+            except Exception:
+                # Fail silently to avoid interrupting the pipeline
+                pass
+
         uc = UnknownConstruct(
             id=_format_uc_id(self._counter),
             category=category,
@@ -84,6 +95,7 @@ class UnknownConstructFactory:
             impact=impact or {},
             cmake_status=cmake_status,
             suggested_action=suggested_action,
+            ml_prediction=ml_prediction,
         )
         self._counter += 1
         return uc
@@ -102,5 +114,6 @@ def to_dict(uc: UnknownConstruct) -> Dict:
         "impact": uc.impact,
         "cmake_status": uc.cmake_status,
         "suggested_action": uc.suggested_action,
+        "ml_prediction": uc.ml_prediction,
     }
     return payload
