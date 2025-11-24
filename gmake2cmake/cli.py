@@ -25,10 +25,10 @@ from gmake2cmake.ir import builder as ir_builder
 from gmake2cmake.ir.unknowns import UnknownConstruct, UnknownConstructFactory
 from gmake2cmake.ir.unknowns import to_dict as unknown_to_dict
 from gmake2cmake.logging_config import log_timed_block, setup_logging
-from gmake2cmake.ml import ModelManager
 from gmake2cmake.make import discovery, evaluator
 from gmake2cmake.make import parser as make_parser
 from gmake2cmake.markdown_reporter import MarkdownReporter
+from gmake2cmake.ml import ModelManager
 from gmake2cmake.profiling import disable_profiling, enable_profiling, get_metrics
 from gmake2cmake.validation import validate_cli_args
 

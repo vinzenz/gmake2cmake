@@ -1,10 +1,11 @@
+import sys
 import unittest
 from unittest.mock import MagicMock, patch
-import sys
 
 # We need to ensure we can import the module even if dependencies are missing.
 # The module handles missing deps gracefully, so we can just import it.
 from gmake2cmake.ml import ModelManager
+
 
 class TestModelManager(unittest.TestCase):
     def setUp(self):

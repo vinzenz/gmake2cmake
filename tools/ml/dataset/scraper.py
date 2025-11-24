@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-import os
-import time
 import argparse
-import requests
 import logging
+import time
 from pathlib import Path
+
+import requests
 
 # Setup logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')

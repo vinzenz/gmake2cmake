@@ -37,8 +37,8 @@ def main():
 
     if args.quantize:
         logger.info("Quantizing model...")
-        from optimum.onnxruntime.configuration import AutoQuantizationConfig
         from optimum.onnxruntime import ORTQuantizer
+        from optimum.onnxruntime.configuration import AutoQuantizationConfig
 
         quantizer = ORTQuantizer.from_pretrained(model)
         qconfig = AutoQuantizationConfig.avx512(is_static=False, per_channel=False)

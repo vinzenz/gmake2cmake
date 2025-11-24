@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-import os
-import json
 import argparse
+import json
+import logging
 import random
 from pathlib import Path
-import logging
 
 # Setup logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
